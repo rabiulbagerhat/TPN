@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import { ArrowRight, Menu, X, Globe2, Truck, Users, BookOpen, BriefcaseBusiness, Network, ShieldCheck, GraduationCap, MapPin, Mail, Phone, ChevronRight, Camera, Headphones, CheckCircle2 } from 'lucide-react'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import AccessPanel from './components/AccessPanel'
@@ -63,7 +63,7 @@ function App() {
   const nav = [{ label: t.about, href: '#about' }, { label: t.knowledge, href: '#knowledge' }, { label: t.jobs, href: '#jobs' }, { label: t.gallery, href: '#gallery' }, { label: t.support, href: '#contact' }]
   const openForm = () => { setShowForm(true); setMobileOpen(false); document.getElementById('membership')?.scrollIntoView({ behavior: 'smooth' }) }
   const [submitting, setSubmitting] = useState(false)
-  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!supabase) { setNotice(t.sent); return }
     const form = event.currentTarget
