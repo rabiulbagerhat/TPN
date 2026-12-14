@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ArrowRight, Menu, X, Globe2, Truck, Users, BookOpen, BriefcaseBusiness, Network, ShieldCheck, GraduationCap, MapPin, Mail, Phone, ChevronRight, Camera, Headphones, CheckCircle2 } from 'lucide-react'
-import { isSupabaseConfigured } from './lib/supabase'
+import { isSupabaseConfigured, supabase } from './lib/supabase'
 
 type Lang = 'en' | 'bn'
 const copy = {
@@ -60,9 +60,46 @@ function App() {
   const t = copy[lang]
   const nav = [{ label: t.about, href: '#about' }, { label: t.knowledge, href: '#knowledge' }, { label: t.jobs, href: '#jobs' }, { label: t.gallery, href: '#gallery' }, { label: t.support, href: '#contact' }]
   const openForm = () => { setShowForm(true); setMobileOpen(false); document.getElementById('membership')?.scrollIntoView({ behavior: 'smooth' }) }
-  const submit = (event: React.FormEvent<HTMLFormElement>) => {
+  const [submitting, setSubmitting] = useState(false)
+  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    setNotice(isSupabaseConfigured ? 'Supabase connection detected. Membership submission workflow will be enabled after the database migration is applied.' : t.sent)
+    if (!supabase) { setNotice(t.sent); return }
+    const form = event.currentTarget
+    const data = new FormData(form)
+    const areaLabel = String(data.get('professional_area') || '')
+    const areaMap: Record<string, string> = {
+      [copy.en.transport]: 'Transport', [copy.bn.transport]: 'Transport',
+      [copy.en.logistics]: 'Logistics', [copy.bn.logistics]: 'Logistics',
+      [copy.en.supply]: 'Supply Chain', [copy.bn.supply]: 'Supply Chain',
+      [copy.en.fleet]: 'Fleet Management', [copy.bn.fleet]: 'Fleet Management',
+      [copy.en.distribution]: 'Distribution', [copy.bn.distribution]: 'Distribution',
+      [copy.en.other]: 'Other', [copy.bn.other]: 'Other',
+    }
+    setSubmitting(true)
+    setNotice('')
+    const { error } = await supabase.auth.signUp({
+      email: String(data.get('email') || '').trim(),
+      password: String(data.get('password') || ''),
+      options: {
+        data: {
+          full_name: String(data.get('full_name') || '').trim(),
+          phone: String(data.get('phone') || '').trim(),
+          organization: String(data.get('organization') || '').trim(),
+          designation: String(data.get('designation') || '').trim(),
+          professional_area: areaMap[areaLabel] || 'Other',
+          introduction: String(data.get('introduction') || '').trim(),
+        },
+      },
+    })
+    setSubmitting(false)
+    if (error) {
+      setNotice(error.message)
+      return
+    }
+    setNotice(lang === 'en'
+      ? 'Application received. Please check your email if confirmation is enabled. Your membership will remain pending until an administrator reviews it.'
+      : 'আবেদন গ্রহণ করা হয়েছে। ইমেইল নিশ্চিতকরণ চালু থাকলে ইনবক্স দেখুন। অ্যাডমিন অনুমোদন না দেওয়া পর্যন্ত সদস্যপদ Pending থাকবে।')
+    form.reset()
   }
   return <div className="min-h-screen bg-[#F3F6F9]">
     <div className="bg-[#10243B] text-white/80 text-xs"><div className="container-tpn flex items-center justify-between py-2"><span>Transport • Logistics • Supply Chain</span><span className="hidden sm:block">A professional community for a moving world</span></div></div>
@@ -114,7 +151,7 @@ function App() {
         <label className="text-xs font-semibold text-[#536477] sm:col-span-2">{t.area}<select required name="professional_area" className="mt-2 w-full rounded-lg border border-[#DCE4EC] bg-white px-3 py-3 text-sm"><option value="">{t.choose}</option>{[t.transport,t.logistics,t.supply,t.fleet,t.distribution,t.other].map(x=><option key={x}>{x}</option>)}</select></label>
         <label className="text-xs font-semibold text-[#536477] sm:col-span-2">{t.introField}<textarea name="introduction" rows={3} className="mt-2 w-full rounded-lg border border-[#DCE4EC] px-3 py-3 text-sm outline-none focus:border-[#1B4968]"/></label>
         <label className="text-xs font-semibold text-[#536477] sm:col-span-2">Profile photo<input type="file" accept="image/png,image/jpeg,image/webp" name="photo" className="mt-2 block w-full text-sm"/></label>
-        <button className="rounded-lg bg-[#E7B84F] px-5 py-3.5 text-sm font-bold text-[#10243B] sm:col-span-2">{t.send}</button>
+        <button disabled={submitting} className="rounded-lg bg-[#E7B84F] px-5 py-3.5 text-sm font-bold text-[#10243B] disabled:cursor-wait disabled:opacity-60 sm:col-span-2">{submitting ? (lang === 'en' ? 'Submitting…' : 'জমা হচ্ছে…') : t.send}</button>
         {notice && <p role="status" className="rounded-lg bg-[#FDF5DF] p-3 text-sm text-[#725516] sm:col-span-2">{notice}</p>}
       </form>}</div></div></section>
       <section id="contact" className="bg-[#10243B] py-16 text-white"><div className="container-tpn grid gap-8 md:grid-cols-[1fr_1fr]"><div><h2 className="text-2xl font-bold">{t.contact}</h2><p className="mt-3 max-w-md text-sm leading-7 text-white/65">Get in touch with the TPN team for membership, collaboration and support enquiries.</p></div><div className="grid gap-4 sm:grid-cols-2"><div className="flex items-center gap-3 text-sm text-white/80"><Mail className="text-[#E7B84F]" size={18}/> Contact information</div><div className="flex items-center gap-3 text-sm text-white/80"><Phone className="text-[#E7B84F]" size={18}/> Support enquiries</div><div className="flex items-center gap-3 text-sm text-white/80"><MapPin className="text-[#E7B84F]" size={18}/> Bangladesh</div><div className="flex items-center gap-3 text-sm text-white/80"><Headphones className="text-[#E7B84F]" size={18}/> Help & Support</div></div></div></section>
