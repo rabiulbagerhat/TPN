@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ArrowRight, Menu, X, Globe2, Truck, Users, BookOpen, BriefcaseBusiness, Network, ShieldCheck, GraduationCap, MapPin, Mail, Phone, ChevronRight, Camera, Headphones, CheckCircle2 } from 'lucide-react'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
+import AccessPanel from './components/AccessPanel'
 
 type Lang = 'en' | 'bn'
 const copy = {
@@ -56,6 +57,7 @@ function App() {
   const [lang, setLang] = useState<Lang>('en')
   const [mobileOpen, setMobileOpen] = useState(false)
   const [showForm, setShowForm] = useState(false)
+  const [accessMode, setAccessMode] = useState<'member' | 'admin' | null>(null)
   const [notice, setNotice] = useState('')
   const t = copy[lang]
   const nav = [{ label: t.about, href: '#about' }, { label: t.knowledge, href: '#knowledge' }, { label: t.jobs, href: '#jobs' }, { label: t.gallery, href: '#gallery' }, { label: t.support, href: '#contact' }]
@@ -113,11 +115,11 @@ function App() {
         <div className="hidden items-center gap-2 lg:flex">
           <button onClick={() => setLang(lang === 'en' ? 'bn' : 'en')} className="flex items-center gap-1 rounded-lg border border-[#E1E8EF] px-3 py-2 text-xs font-bold text-[#1B4968]"><Globe2 size={15}/>{lang === 'en' ? 'বাংলা' : 'English'}</button>
           <button onClick={openForm} className="rounded-lg bg-[#E7B84F] px-4 py-2.5 text-xs font-bold text-[#10243B] hover:bg-[#d9a938]">{t.register}</button>
-          <a href="#membership" className="rounded-lg border border-[#1B4968] px-3 py-2.5 text-xs font-bold text-[#1B4968] no-underline">{t.login}</a>
+          <button onClick={() => setAccessMode('member')} className="rounded-lg border border-[#1B4968] px-3 py-2.5 text-xs font-bold text-[#1B4968]">{t.login}</button><button onClick={() => setAccessMode('admin')} className="rounded-lg border border-[#E1E8EF] px-3 py-2.5 text-xs font-bold text-[#536477]">{t.admin}</button>
         </div>
         <button className="lg:hidden rounded-lg p-2 text-[#10243B]" onClick={() => setMobileOpen(!mobileOpen)} aria-label="Toggle navigation">{mobileOpen ? <X/> : <Menu/>}</button>
       </div>
-      {mobileOpen && <div className="border-t border-[#E1E8EF] bg-white px-5 py-4 lg:hidden"><div className="flex flex-col gap-4">{nav.map(item => <a key={item.href} onClick={() => setMobileOpen(false)} className="nav-link text-sm font-semibold no-underline" href={item.href}>{item.label}</a>)}<button onClick={() => setLang(lang === 'en' ? 'bn' : 'en')} className="text-left text-sm font-semibold text-[#1B4968]">{lang === 'en' ? 'বাংলা' : 'English'}</button><button onClick={openForm} className="rounded-lg bg-[#E7B84F] px-4 py-3 text-sm font-bold text-[#10243B]">{t.register}</button></div></div>}
+      {mobileOpen && <div className="border-t border-[#E1E8EF] bg-white px-5 py-4 lg:hidden"><div className="flex flex-col gap-4">{nav.map(item => <a key={item.href} onClick={() => setMobileOpen(false)} className="nav-link text-sm font-semibold no-underline" href={item.href}>{item.label}</a>)}<button onClick={() => setLang(lang === 'en' ? 'bn' : 'en')} className="text-left text-sm font-semibold text-[#1B4968]">{lang === 'en' ? 'বাংলা' : 'English'}</button><button onClick={() => { setAccessMode('member'); setMobileOpen(false) }} className="text-left text-sm font-semibold text-[#1B4968]">{t.login}</button><button onClick={() => { setAccessMode('admin'); setMobileOpen(false) }} className="text-left text-sm font-semibold text-[#536477]">{t.admin}</button><button onClick={openForm} className="rounded-lg bg-[#E7B84F] px-4 py-3 text-sm font-bold text-[#10243B]">{t.register}</button></div></div>}
     </header>
     <main>
       <section className="hero-grid relative overflow-hidden text-white">
@@ -157,6 +159,7 @@ function App() {
       <section id="contact" className="bg-[#10243B] py-16 text-white"><div className="container-tpn grid gap-8 md:grid-cols-[1fr_1fr]"><div><h2 className="text-2xl font-bold">{t.contact}</h2><p className="mt-3 max-w-md text-sm leading-7 text-white/65">Get in touch with the TPN team for membership, collaboration and support enquiries.</p></div><div className="grid gap-4 sm:grid-cols-2"><div className="flex items-center gap-3 text-sm text-white/80"><Mail className="text-[#E7B84F]" size={18}/> Contact information</div><div className="flex items-center gap-3 text-sm text-white/80"><Phone className="text-[#E7B84F]" size={18}/> Support enquiries</div><div className="flex items-center gap-3 text-sm text-white/80"><MapPin className="text-[#E7B84F]" size={18}/> Bangladesh</div><div className="flex items-center gap-3 text-sm text-white/80"><Headphones className="text-[#E7B84F]" size={18}/> Help & Support</div></div></div></section>
     </main>
     <footer className="bg-[#0B1B2D] py-7 text-white/50"><div className="container-tpn flex flex-col justify-between gap-3 text-xs sm:flex-row"><span>© {new Date().getFullYear()} TPN. {t.rights}</span><span>{t.footer}</span></div></footer>
+    {accessMode && <AccessPanel mode={accessMode} lang={lang} onClose={() => setAccessMode(null)} />}
     {!isSupabaseConfigured && <div className="fixed bottom-4 right-4 z-30 max-w-[330px] rounded-xl border border-[#E7B84F]/50 bg-[#10243B] p-4 text-white shadow-2xl"><div className="text-xs font-bold text-[#E7B84F]">{t.setup}</div><p className="mt-1 text-[11px] leading-5 text-white/70">{t.setupText}</p></div>}
   </div>
 }
