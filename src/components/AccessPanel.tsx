@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import { ArrowLeft, LogOut, ShieldCheck, UserRound, Users, BriefcaseBusiness, BookOpen, ClipboardList, LoaderCircle } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
@@ -15,7 +15,7 @@ export default function AccessPanel({ mode, lang, onClose }: AccessPanelProps) {
   const [counts, setCounts] = useState({ members: 0, pending: 0, jobs: 0, articles: 0 })
   const [ready, setReady] = useState(false)
 
-  const signIn = async (event: React.FormEvent<HTMLFormElement>) => {
+  const signIn = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!supabase) { setMessage(bn ? 'Supabase সংযোগ সেটআপ করা হয়নি।' : 'Supabase is not configured yet.'); return }
     setBusy(true); setMessage('')
