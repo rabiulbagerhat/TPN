@@ -210,6 +210,37 @@ for select to anon, authenticated using (true);
 create policy "Admins manage website settings" on public.website_settings
 for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
--- Storage buckets should be created as private/public according to your final privacy policy.
--- profile-photos: allow authenticated users to upload only into their own UID folder.
--- gallery-images: only admins should upload, update or delete; published images may be served publicly.
+
+-- Storage buckets: public read for published media, authenticated uploads scoped by role.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values
+  ('profile-photos', 'profile-photos', true, 5242880, array['image/jpeg','image/png','image/webp']),
+  ('gallery-images', 'gallery-images', true, 10485760, array['image/jpeg','image/png','image/webp'])
+on conflict (id) do update
+set file_size_limit = excluded.file_size_limit,
+    allowed_mime_types = excluded.allowed_mime_types;
+
+create policy "Public can view profile photos"
+on storage.objects for select to anon, authenticated
+using (bucket_id = 'profile-photos');
+
+create policy "Members upload own profile photos"
+on storage.objects for insert to authenticated
+with check (
+  bucket_id = 'profile-photos'
+  and (storage.foldername(name))[1] = (select auth.uid())::text
+);
+
+create policy "Admins manage profile photos"
+on storage.objects for all to authenticated
+using (bucket_id = 'profile-photos' and public.is_admin())
+with check (bucket_id = 'profile-photos' and public.is_admin());
+
+create policy "Public can view gallery images"
+on storage.objects for select to anon, authenticated
+using (bucket_id = 'gallery-images');
+
+create policy "Admins manage gallery images"
+on storage.objects for all to authenticated
+using (bucket_id = 'gallery-images' and public.is_admin())
+with check (bucket_id = 'gallery-images' and public.is_admin());
